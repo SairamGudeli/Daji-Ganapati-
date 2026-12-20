@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>श्री मानाचा दाजी गणपती – वार्षिक अभिषेक सेवा ट्रॅकर</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Devanagari:wght@600;700&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>tailwind.config={theme:{extend:{colors:{saffron:'#E07A1F',maroon:'#7A1F2B',gold:'#B8892B',cream:'#FFF8EC',parch:'#F6E9CF'}}}}</script>
+<style>
+body{font-family:'Noto Sans Devanagari',system-ui,sans-serif;background:#FFF8EC;color:#3a2a22}
+.serif{font-family:'Noto Serif Devanagari',Georgia,serif}
+.border-temple{border:1px solid #B8892B;box-shadow:inset 0 0 0 3px #FFF8EC,inset 0 0 0 4px #E6CF9B}
+.band{height:6px;background:repeating-linear-gradient(90deg,#7A1F2B 0 14px,#B8892B 14px 20px,#E07A1F 20px 34px,#B8892B 34px 40px)}
+@media print{body *{visibility:hidden}#printArea,#printArea *{visibility:visible}#printArea{position:absolute;left:0;top:0;width:100%}}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.24.7/babel.min.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState,useMemo,useEffect,useRef}=React;
+const KEY='dajiSeva.v1',PK='dajiSeva.pin';
+const MO=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const MR=['जानेवारी','फेब्रुवारी','मार्च','एप्रिल','मे','जून','जुलै','ऑगस्ट','सप्टेंबर','ऑक्टोबर','नोव्हेंबर','डिसेंबर'];
+const WARN=9; // pending months at/above which a warning shows
+
+const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){alert('Could not save data in this browser (storage blocked or full).');return false}};
+const hash=s=>{let h=5381;for(const c of 'daji#'+s)h=((h<<5)+h+c.charCodeAt(0))>>>0;return String(h)};
+const stat=d=>{const m=d.months||{};let done=0,na=0;for(let i=0;i<12;i++){if(m[i]==='done')done++;else if(m[i]==='na')na++}const app=12-na;return{done,na,pend:app-done,pct:app?done/app*100:0}};
+const today=()=>new Date().toISOString().slice(0,10);
+const fmtD=s=>{try{return new Date(s).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})}catch(e){return s}};
+const inr=n=>'₹'+Number(n||0).toLocaleString('en-IN');
+const mk=(sr,name,gotra,mobile,date,done)=>({id:'d'+sr,sr,name,gotra,mobile,date,amount:501,notes:'',demo:true,months:Object.fromEntries(Array.from({length:done},(_,i)=>[i,'done']))});
+const DEMO=[{"id":"d1","sr":1,"name":"Om Nikhil Saka","gotra":"Gargey Maharushi","mobile":"","date":"2026-09-24","amount":501,"notes":"Receipt No. 301 · मराठी नाव: ओम निखिल साका","months":{}},{"id":"d2","sr":2,"name":"Vijay Vangari","gotra":"BharatRushi","mobile":"7038249171","date":"2026-09-29","amount":501,"notes":"Receipt No. 302 · मराठी नाव: विजय वंगारी","months":{}},{"id":"d3","sr":3,"name":"Kanchan Chougule","gotra":"कश्यप ऋषी","mobile":"8956401009","date":"2026-09-29","amount":501,"notes":"Receipt No. 303 · मराठी नाव: कांचन चौगुले","months":{}},{"id":"d4","sr":4,"name":"Shekar Yemul","gotra":"","mobile":"9156839505","date":"2026-09-29","amount":501,"notes":"Receipt No. 304 · मराठी नाव: शेखर लक्ष्मीराजम येमूल","months":{}},{"id":"d6","sr":6,"name":"Anita Kotlapure","gotra":"","mobile":"8983969752","date":"2026-09-28","amount":501,"notes":"Receipt No. 306 · मराठी नाव: अनिता कोतलापूरे","months":{}},{"id":"d7","sr":7,"name":"Shriramlu Virendra Dandi","gotra":"","mobile":"9850692757","date":"2026-09-29","amount":501,"notes":"Receipt No. 307 · मराठी नाव: श्रीरामलू विश्द्र दंडी","months":{}},{"id":"d8","sr":8,"name":"Druvika PrashantKumar Manten","gotra":"","mobile":"9595077202","date":"2026-09-28","amount":501,"notes":"Receipt No. 308 · मराठी नाव: धृविका प्रशांतकुमार मंथन","months":{}},{"id":"d9","sr":9,"name":"Shriniwas Gali","gotra":"","mobile":"8237744471","date":"2026-09-29","amount":501,"notes":"Receipt No. 309 · मराठी नाव: श्रीनिवास गाली","months":{}},{"id":"d10","sr":10,"name":"Manish Anand Hiraskar","gotra":"Kapilmaharushi","mobile":"8600029032","date":"2026-09-29","amount":501,"notes":"Receipt No. 310 · मराठी नाव: मनीष आनंद हिरासकर","months":{}},{"id":"d11","sr":11,"name":"Damodar Rangayya Chintakindi","gotra":"Uttam maharushi","mobile":"7875275384","date":"2026-09-29","amount":501,"notes":"Receipt No. 311 · मराठी नाव: दामोदर रंगच्या चिंताकीदी","months":{}},{"id":"d12","sr":12,"name":"Balaji Bhumayya Padage","gotra":"Rutra maharushi","mobile":"9325370057","date":"2026-09-29","amount":501,"notes":"Receipt No. 312 · मराठी नाव: बालाजी भूमच्या पडणे","months":{}},{"id":"d13","sr":13,"name":"Raghupati Tumanpalli","gotra":"Suransuprnas","mobile":"7020809358","date":"2026-09-29","amount":501,"notes":"Receipt No. 313 · मराठी नाव: रघुपती तुमनपल्ली","months":{}},{"id":"d14","sr":14,"name":"Kailas Boddhul","gotra":"Jaril maharushi","mobile":"9657048429","date":"2026-09-29","amount":501,"notes":"Receipt No. 314 · मराठी नाव: कैलास बौद्धुल","months":{}},{"id":"d15","sr":15,"name":"Shailesh Shriniwas Mara","gotra":"उपेंद्र महर्षी","mobile":"9326563143","date":"2026-09-29","amount":501,"notes":"Receipt No. 315 · मराठी नाव: शैलेश श्रीनिवास मारा","months":{}},{"id":"d16","sr":16,"name":"Nirvisha Siddheshwar Kamtam","gotra":"Kondalya maharushi","mobile":"9696631212","date":"2026-09-29","amount":501,"notes":"Receipt No. 316 · मराठी नाव: निर्वाषा सिद्धेश्वर कमटम","months":{}},{"id":"d17","sr":17,"name":"Shivansh Shriniwas Annaldas","gotra":"Brahmarushi","mobile":"","date":"2026-09-29","amount":501,"notes":"Receipt No. 317 · मराठी नाव: शिवांश श्रीनिवास अन्नलदास","months":{}},{"id":"d18","sr":18,"name":"Rohit Narsayya Kairamkonda","gotra":"Yedur maharushi","mobile":"7276170380","date":"2026-09-29","amount":501,"notes":"Receipt No. 318 · मराठी नाव: रोहित नरसय्या कैरमकोडा","months":{}},{"id":"d19","sr":19,"name":"Shantaram Samal","gotra":"Pagadimal maharushi","mobile":"","date":"2026-09-29","amount":501,"notes":"Receipt No. 319 · मराठी नाव: शाताराम सामल","months":{}},{"id":"d20","sr":20,"name":"Raju Naral","gotra":"Bhavanarushi","mobile":"","date":"2026-09-29","amount":501,"notes":"Receipt No. 320 · मराठी नाव: राजू नराल","months":{}},{"id":"d21","sr":21,"name":"Dr. Nishikant Kadgi","gotra":"Rosharushi","mobile":"9850245344","date":"2026-09-29","amount":501,"notes":"Receipt No. 321 · मराठी नाव: अॅड. निशीकांत काडगी","months":{}},{"id":"d22","sr":22,"name":"Keshav Hanmantu Shriram","gotra":"Ronak maharushi","mobile":"9209009797","date":"2026-09-29","amount":501,"notes":"Receipt No. 322 · मराठी नाव: केशव हणमंतू श्रीराम","months":{}},{"id":"d23","sr":23,"name":"Aasha Jyotiram Kasbe","gotra":"Jyotiba","mobile":"8975847238","date":"2026-09-29","amount":501,"notes":"Receipt No. 323 · मराठी नाव: आशा ज्योतीराम कसबे","months":{}},{"id":"d24","sr":24,"name":"Renuka Nyaneshwar Gajul","gotra":"Vashishta maharushi","mobile":"7276133317","date":"2026-09-29","amount":501,"notes":"Receipt No. 324 · मराठी नाव: रेणुका ज्ञानेश्वर गाजूल","months":{}},{"id":"d25","sr":25,"name":"Vyankatesh Dudam","gotra":"Bharatvaj","mobile":"8529468529","date":"2026-09-29","amount":501,"notes":"Receipt No. 325 · मराठी नाव: व्यंकटेश दुडम","months":{}},{"id":"d26","sr":26,"name":"Aditya Margam","gotra":"Sindu maharushi","mobile":"","date":"2026-09-29","amount":501,"notes":"Receipt No. 326 · मराठी नाव: आदित्य मार्गम","months":{}},{"id":"d27","sr":27,"name":"Madgundi Parivar","gotra":"Kotigotra","mobile":"","date":"2026-09-29","amount":501,"notes":"Receipt No. 327 · मराठी नाव: माहगुंडी सहपरिवार","months":{}},{"id":"d28","sr":28,"name":"Shreyash Adki","gotra":"Kotigotra","mobile":"","date":"2026-10-01","amount":501,"notes":"Receipt No. 328 · मराठी नाव: श्रेयश आडकी","months":{}},{"id":"d29","sr":29,"name":"Vyankatesh Porandala","gotra":"Vikramrushi","mobile":"9604119919","date":"2026-10-01","amount":501,"notes":"Receipt No. 329 · मराठी नाव: व्यंकटेश पोरंडला","months":{}},{"id":"d30","sr":30,"name":"Yashraj Porandala","gotra":"Vikramrushi","mobile":"9011279227","date":"2026-10-02","amount":501,"notes":"Receipt No. 330 · मराठी नाव: यशराज पोरंडला","months":{}},{"id":"d31","sr":31,"name":"Vyankatesh Balla","gotra":"Kamandala Maharushi","mobile":"8010205187","date":"2026-10-29","amount":501,"notes":"Receipt No. 331 · मराठी नाव: व्यंकटेश बाललिंग बल्ला","months":{}},{"id":"d32","sr":32,"name":"Laxmibai Dharna","gotra":"","mobile":"9209249221","date":"2026-10-29","amount":501,"notes":"Receipt No. 332 · मराठी नाव: लक्ष्मीबाई धारणा","months":{}},{"id":"d33","sr":33,"name":"Devidas Kurapati","gotra":"MaruchiMaharushi","mobile":"8888048484","date":"2026-10-29","amount":501,"notes":"Receipt No. 333 · मराठी नाव: देविदास में कुरापारी","months":{}},{"id":"d34","sr":34,"name":"Anilkumar Boddul","gotra":"","mobile":"7020707636","date":"2026-11-01","amount":501,"notes":"Receipt No. 334 · मराठी नाव: अनिलकुमार बौद्धुल","months":{}},{"id":"d35","sr":35,"name":"Rohan Adam","gotra":"","mobile":"9021994633","date":"2026-11-01","amount":501,"notes":"Receipt No. 335 · मराठी नाव: रोहन आडम","months":{}}];
+
+const P={plus:'M12 5v14M5 12h14',search:'M21 21l-4.3-4.3M11 18a7 7 0 100-14 7 7 0 000 14',x:'M18 6L6 18M6 6l12 12',trash:'M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6',edit:'M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z',print:'M6 9V2h12v7M6 18H4v-7h16v7h-2M6 14h12v8H6z',down:'M12 3v12m0 0l-4-4m4 4l4-4M4 21h16',up:'M12 15V3m0 0L8 7m4-4l4 4M4 21h16',lock:'M5 11h14v10H5zM8 11V7a4 4 0 018 0v4',alert:'M12 9v4m0 4h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z',check:'M20 6L9 17l-5-5',gear:'M12 15a3 3 0 100-6 3 3 0 000 6zM19 12a7 7 0 00-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 00-2-1.2L14 3h-4l-.4 2.6a7 7 0 00-2 1.2l-2.4-1-2 3.4 2 1.6a7 7 0 000 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 002 1.2L10 21h4l.4-2.6a7 7 0 002-1.2l2.4 1 2-3.4-2-1.6c.1-.4.2-.8.2-1.2z',user:'M20 21a8 8 0 10-16 0M12 11a4 4 0 100-8 4 4 0 000 8z'};
+const Ic=({n,s=18,c=''})=><svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={c}><path d={P[n]}/></svg>;
+
+const Btn=({kind='ghost',className='',...p})=>{
+  const k={main:'bg-maroon text-cream hover:bg-[#611620]',gold:'bg-saffron text-white hover:bg-[#c76a15]',ghost:'border border-gold/60 text-maroon hover:bg-parch',danger:'border border-red-300 text-red-700 hover:bg-red-50'}[kind];
+  return <button {...p} className={`inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${k} ${className}`}/>;
+};
+const Field=({label,children})=><label className="block text-sm"><span className="mb-1 block text-maroon/80 font-medium">{label}</span>{children}</label>;
+const inp="w-full rounded-md border border-gold/50 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-saffron/50";
+
+function Login({onOk}){
+  const stored=lsGet(PK,null);const [pin,setPin]=useState('');const [pin2,setPin2]=useState('');const [err,setErr]=useState('');
+  const go=e=>{e.preventDefault();
+    if(!stored){ if(!/^\d{4,8}$/.test(pin))return setErr('PIN must be 4 to 8 digits.'); if(pin!==pin2)return setErr('PINs do not match.'); if(!lsSet(PK,hash(pin)))return; onOk(); }
+    else if(hash(pin)===stored)onOk(); else {setErr('Wrong PIN. Try again.');setPin('');}};
+  return <div className="min-h-screen flex items-center justify-center p-4">
+    <form onSubmit={go} className="border-temple bg-white rounded-lg w-full max-w-sm p-6 text-center">
+      <div className="text-4xl text-maroon serif">ॐ</div>
+      <h1 className="serif text-xl font-bold text-maroon mt-1">श्री मानाचा दाजी गणपती</h1>
+      <p className="text-sm text-gold mb-4">वार्षिक अभिषेक सेवा व्यवस्थापन</p>
+      <p className="text-sm mb-3">{stored?'Enter admin PIN':'First time: set an admin PIN (4–8 digits)'}</p>
+      <input autoFocus type="password" inputMode="numeric" value={pin} onChange={e=>setPin(e.target.value)} className={inp+' text-center tracking-widest'} placeholder="PIN"/>
+      {!stored&&<input type="password" inputMode="numeric" value={pin2} onChange={e=>setPin2(e.target.value)} className={inp+' text-center tracking-widest mt-2'} placeholder="Confirm PIN"/>}
+      {err&&<p className="text-red-700 text-sm mt-2">{err}</p>}
+      <Btn kind="main" className="w-full justify-center mt-4"><Ic n="lock" s={16}/>{stored?'Unlock':'Set PIN and enter'}</Btn>
+    </form></div>;
+}
+
+function Progress({pct,done,pend}){
+  return <div><div className="h-2.5 rounded-full bg-parch overflow-hidden"><div className="h-full bg-green-600" style={{width:pct+'%'}}/></div>
+  <p className="text-xs mt-1 text-[#6b5448]">{done} completed · {pend} pending · {pct.toFixed(2)}%</p></div>;
+}
+
+function DevoteeForm({d,nextSr,onSave,onClose}){
+  const [f,setF]=useState(d||{sr:nextSr,name:'',gotra:'',mobile:'',date:today(),amount:501,notes:''});
+  const set=k=>e=>setF({...f,[k]:e.target.value});
+  const submit=e=>{e.preventDefault();
+    if(!f.name.trim())return alert('Please enter the devotee name.');
+    if(f.mobile&&!/^[\d+\s-]{7,15}$/.test(f.mobile))return alert('Mobile number looks invalid.');
+    onSave({...f,name:f.name.trim(),amount:Number(f.amount)||0,id:f.id||'d'+Date.now(),months:f.months||{}})};
+  return <Modal onClose={onClose} title={d?'Edit devotee':'Add devotee'}>
+    <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
+      <Field label="Serial number (automatic)"><input className={inp+' bg-parch/60'} value={f.sr} readOnly/></Field>
+      <Field label="Registration date"><input type="date" className={inp} value={f.date} onChange={set('date')}/></Field>
+      <div className="sm:col-span-2"><Field label="Devotee full name"><input className={inp} value={f.name} onChange={set('name')} autoFocus/></Field></div>
+      <Field label="Gotra"><input className={inp} value={f.gotra} onChange={set('gotra')}/></Field>
+      <Field label="Mobile number"><input className={inp} inputMode="tel" value={f.mobile} onChange={set('mobile')}/></Field>
+      <Field label="Seva amount (₹)"><input type="number" min="0" className={inp} value={f.amount} onChange={set('amount')}/></Field>
+      <div className="sm:col-span-2"><Field label="Special notes (optional)"><textarea rows="2" className={inp} value={f.notes} onChange={set('notes')}/></Field></div>
+      <div className="sm:col-span-2 flex justify-end gap-2"><Btn type="button" onClick={onClose}>Cancel</Btn><Btn kind="main">Save devotee</Btn></div>
+    </form></Modal>;
+}
+
+function Modal({title,onClose,children,wide}){
+  return <div className="fixed inset-0 z-40 bg-black/40 flex items-start justify-center overflow-y-auto p-3 sm:p-8" onMouseDown={e=>e.target===e.currentTarget&&onClose()}>
+    <div className={`border-temple bg-cream rounded-lg w-full ${wide?'max-w-3xl':'max-w-xl'} p-4 sm:p-6`}>
+      <div className="flex items-center justify-between mb-4"><h2 className="serif text-lg font-bold text-maroon">{title}</h2><button onClick={onClose} aria-label="Close" className="p-1 text-maroon"><Ic n="x"/></button></div>{children}</div></div>;
+}
+
+function Profile({d,onChange,onEdit,onClose}){
+  const s=stat(d);
+  const cycle=i=>{const c=d.months[i];const n=c==='done'?'na':c==='na'?undefined:'done';const m={...d.months};if(n)m[i]=n;else delete m[i];onChange({...d,months:m})};
+  const cls=c=>c==='done'?'bg-green-600 text-white border-green-700':c==='na'?'bg-[#e9dfcf] text-[#8a7a68] border-[#cdbd9f] line-through':'bg-[#f1f0ee] text-[#6b6b6b] border-[#d8d6d2]';
+  return <Modal wide title={'Devotee profile — Sr '+d.sr} onClose={onClose}>
+    <div className="grid sm:grid-cols-2 gap-x-6 gap-y-1 text-sm mb-4">
+      <p className="serif text-xl font-bold text-maroon sm:col-span-2">{d.name}</p>
+      <p><b>Gotra:</b> {d.gotra||'—'}</p><p><b>Mobile:</b> {d.mobile||'—'}</p>
+      <p><b>Registered:</b> {fmtD(d.date)}</p><p><b>Amount paid:</b> {inr(d.amount)}</p>
+      {d.notes&&<p className="sm:col-span-2"><b>Notes at registration:</b> {d.notes}</p>}
+    </div>
+    {s.pend>=WARN&&<p className="flex items-center gap-2 text-sm rounded-md bg-amber-100 border border-amber-300 text-amber-900 px-3 py-2 mb-3"><Ic n="alert" s={16}/>{s.pend} months are still pending for this devotee.</p>}
+    <p className="text-xs text-[#6b5448] mb-2">Tap a month: pending → completed → not applicable.</p>
+    <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 mb-4">
+      {MO.map((m,i)=><button key={i} onClick={()=>cycle(i)} className={`rounded-md border px-2 py-2.5 text-sm text-left ${cls(d.months[i])}`}>
+        <span className="flex items-center justify-between font-medium">{m}{d.months[i]==='done'&&<Ic n="check" s={15}/>}</span><span className="text-xs opacity-80">{MR[i]}</span></button>)}
+    </div>
+    <Progress {...s}/>
+    <div className="mt-4"><Field label="Private notes"><textarea rows="3" className={inp} value={d.privateNotes||''} onChange={e=>onChange({...d,privateNotes:e.target.value})} placeholder="Only visible to you"/></Field></div>
+    <div className="flex flex-wrap justify-end gap-2 mt-4"><Btn onClick={onEdit}><Ic n="edit" s={15}/>Edit details</Btn><Btn kind="gold" onClick={()=>window.print()}><Ic n="print" s={15}/>Print report</Btn></div>
+    <div id="printArea" className="hidden print:block text-black">
+      <h1 style={{fontSize:20,fontWeight:700}}>श्री मानाचा दाजी गणपती – वार्षिक अभिषेक सेवा अहवाल</h1>
+      <p>पूर्व विभाग पोषम्मा देवस्थान संचलित</p><hr style={{margin:'8px 0'}}/>
+      <p>Sr No: {d.sr} | Name: {d.name} | Gotra: {d.gotra} | Mobile: {d.mobile}</p>
+      <p>Registered: {fmtD(d.date)} | Amount paid: {inr(d.amount)}</p>
+      <table style={{width:'100%',borderCollapse:'collapse',marginTop:10}}><tbody>{MO.map((m,i)=><tr key={i}><td style={{border:'1px solid #999',padding:4}}>{m} ({MR[i]})</td><td style={{border:'1px solid #999',padding:4}}>{d.months[i]==='done'?'Completed':d.months[i]==='na'?'Not applicable':'Pending'}</td></tr>)}</tbody></table>
+      <p style={{marginTop:10}}>Completed: {s.done} | Pending: {s.pend} | Progress: {s.pct.toFixed(2)}%</p>
+    </div>
+  </Modal>;
+}
+
+function App(){
+  const [auth,setAuth]=useState(()=>sessionStorage.getItem('dajiAuth')==='1');
+  const [list,setList]=useState(()=>{const s=lsGet(KEY,null);return s&&Array.isArray(s.devotees)?s.devotees:DEMO});
+  const [q,setQ]=useState('');const [filter,setFilter]=useState('all');const [sort,setSort]=useState('sr');
+  const [modal,setModal]=useState(null);const [menu,setMenu]=useState(false);
+  const [bm,setBm]=useState(new Date().getMonth());const [undo,setUndo]=useState(null);
+  const fileRef=useRef();
+  useEffect(()=>{if(auth)lsSet(KEY,{devotees:list})},[list,auth]);
+  if(!auth)return <Login onOk={()=>{sessionStorage.setItem('dajiAuth','1');setAuth(true)}}/>;
+
+  const totals=useMemo(()=>{let amt=0,done=0,pend=0;list.forEach(d=>{const s=stat(d);amt+=Number(d.amount)||0;done+=s.done;pend+=s.pend});return{amt,done,pend}},[list]);
+  const shown=useMemo(()=>{
+    const t=q.trim().toLowerCase();
+    let r=list.filter(d=>!t||[d.name,d.gotra,d.mobile,String(d.sr),d.notes].some(v=>String(v||'').toLowerCase().includes(t)));
+    r=r.filter(d=>{const s=stat(d);return filter==='all'||(filter==='full'&&s.pend===0&&s.done>0)||(filter==='part'&&s.done>0&&s.pend>0)||(filter==='none'&&s.done===0)});
+    const f={sr:(a,b)=>a.sr-b.sr,name:(a,b)=>a.name.localeCompare(b.name,'mr'),date:(a,b)=>a.date.localeCompare(b.date),pend:(a,b)=>stat(b).pend-stat(a).pend}[sort];
+    return [...r].sort(f)},[list,q,filter,sort]);
+
+  const upsert=d=>{setUndo(null);setList(l=>l.some(x=>x.id===d.id)?l.map(x=>x.id===d.id?d:x):[...l,d])};
+  const del=d=>{if(confirm(`Delete ${d.name}? This cannot be undone.`)){setUndo(null);setList(l=>l.filter(x=>x.id!==d.id))}};
+  const bulkTargets=list.filter(d=>d.months[bm]!=='done'&&d.months[bm]!=='na').length;
+  const bulkMark=()=>{
+    if(!bulkTargets)return alert(`Nothing to update: every devotee already has ${MO[bm]} completed or marked not applicable.`);
+    if(!confirm(`Mark ${MO[bm]} as completed for ${bulkTargets} devotee(s)?\nDevotees with ${MO[bm]} marked not applicable are skipped.`))return;
+    setUndo({prev:list,label:MO[bm],n:bulkTargets});
+    setList(l=>l.map(d=>d.months[bm]==='done'||d.months[bm]==='na'?d:{...d,months:{...d.months,[bm]:'done'}}));
+  };
+  const undoBulk=()=>{if(undo){setList(undo.prev);setUndo(null)}};
+  const dl=(name,text,type)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+  const exportJson=()=>dl(`seva-backup-${today()}.json`,JSON.stringify({app:'daji-seva',devotees:list},null,2),'application/json');
+  const exportCsv=()=>{const e=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+    const rows=[['Sr','Name','Gotra','Mobile','Date','Amount','Completed','Pending',...MO],...list.map(d=>{const s=stat(d);return[d.sr,d.name,d.gotra,d.mobile,d.date,d.amount,s.done,s.pend,...MO.map((_,i)=>d.months[i]||'pending')]})];
+    dl(`seva-devotees-${today()}.csv`,'\ufeff'+rows.map(r=>r.map(e).join(',')).join('\n'),'text/csv')};
+  const importJson=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
+    r.onload=()=>{try{const j=JSON.parse(r.result);const arr=Array.isArray(j)?j:j.devotees;
+      if(!Array.isArray(arr)||arr.some(x=>!x||!x.name||!x.months))throw 0;
+      if(confirm(`Replace all current records with ${arr.length} devotees from this backup?`))setList(arr)}catch(err){alert('This file is not a valid backup.')}};
+    r.readAsText(f);e.target.value=''};
+  const changePin=()=>{const cur=prompt('Current PIN:');if(cur===null)return;if(hash(cur)!==lsGet(PK,''))return alert('Current PIN is wrong.');
+    const n=prompt('New PIN (4–8 digits):');if(n===null)return;if(!/^\d{4,8}$/.test(n))return alert('PIN must be 4 to 8 digits.');if(lsSet(PK,hash(n)))alert('PIN changed.')};
+  const clearAll=()=>{if(confirm('Delete ALL devotee records? Export a backup first.')&&confirm('Final check: really delete everything?'))setList([])};
+  const act=fn=>()=>{setMenu(false);fn()};
+  const nextSr=list.reduce((m,d)=>Math.max(m,d.sr),0)+1;
+  const prof=modal&&modal.t==='profile'?list.find(x=>x.id===modal.id):null;
+  const hasDemo=list.some(d=>d.demo);
+  const dateStr=new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+
+  return <div className="min-h-screen pb-10">
+    <header className="bg-parch border-b border-gold/50">
+      <div className="band"/>
+      <div className="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center gap-3">
+        <div className="w-12 h-12 rounded-full bg-maroon text-gold flex items-center justify-center text-2xl serif border-2 border-gold shrink-0">ॐ</div>
+        <div className="mr-auto min-w-0">
+          <h1 className="serif text-xl sm:text-2xl font-bold text-maroon leading-tight">श्री मानाचा दाजी गणपती</h1>
+          <p className="text-sm text-maroon/80">वार्षिक अभिषेक सेवा व्यवस्थापन</p>
+          <p className="text-xs text-gold font-medium">पूर्व विभाग पोषम्मा देवस्थान संचलित</p>
+        </div>
+        <div className="relative w-full sm:w-64 order-last sm:order-none"><Ic n="search" s={16} c="absolute left-3 top-3 text-gold"/><input value={q} onChange={e=>setQ(e.target.value)} className={inp+' pl-9'} placeholder="Search name, gotra, mobile, Sr no"/></div>
+        <div className="text-right text-xs text-maroon"><p className="serif text-sm font-semibold">श्री गणेशाय नमः 🙏</p><p>{dateStr}</p></div>
+        <div className="relative">
+          <Btn onClick={()=>setMenu(!menu)}><Ic n="gear" s={16}/>Data &amp; settings</Btn>
+          {menu&&<div className="absolute right-0 mt-1 w-60 rounded-md border border-gold/60 bg-white shadow-lg z-30 py-1 text-sm">
+            {[['Export backup (JSON)','down',exportJson],['Import backup (JSON)','up',()=>fileRef.current.click()],['Export CSV','down',exportCsv],['Change PIN','lock',changePin],...(hasDemo?[['Remove demo records','trash',()=>{if(confirm('Remove all demo records?'))setList(l=>l.filter(d=>!d.demo))}]]:[]),['Lock now','lock',()=>{sessionStorage.removeItem('dajiAuth');setAuth(false)}],['Clear all data','trash',clearAll]].map(([t,i,f])=>
+              <button key={t} onClick={act(f)} className={`w-full text-left px-3 py-2 flex items-center gap-2 hover:bg-parch ${t==='Clear all data'?'text-red-700':''}`}><Ic n={i} s={15}/>{t}</button>)}
+          </div>}
+          <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={importJson}/>
+        </div>
+      </div>
+    </header>
+
+    <main className="max-w-6xl mx-auto px-4 mt-5">
+      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {[['Total registered devotees',list.length,'user'],['Total amount collected',inr(totals.amt),'check'],['Monthly sevas completed',totals.done,'check'],['Pending monthly sevas',totals.pend,'alert']].map(([l,v])=>
+          <div key={l} className="border-temple bg-white rounded-lg p-3 sm:p-4"><p className="text-xs sm:text-sm text-maroon/80">{l}</p><p className="serif text-2xl sm:text-3xl font-bold text-maroon mt-1">{v}</p></div>)}
+      </section>
+
+      <section className="mt-4 border-temple bg-white rounded-lg p-3 sm:p-4 flex flex-wrap items-center gap-2">
+        <div className="mr-auto min-w-[200px]"><p className="serif font-bold text-maroon">मासिक सेवा पूर्ण · Mark month for all</p>
+          <p className="text-xs text-[#6b5448]">After the monthly abhishek, mark that month completed for everyone in one step.</p></div>
+        <select value={bm} onChange={e=>setBm(Number(e.target.value))} className={inp+' !w-auto'} aria-label="Month to mark">
+          {MO.map((m,i)=><option key={i} value={i}>{m} ({MR[i]})</option>)}</select>
+        <Btn kind="gold" onClick={bulkMark}><Ic n="check" s={16}/>Mark completed for all</Btn>
+        {undo&&<Btn kind="danger" onClick={undoBulk}>Undo: {undo.label} ({undo.n})</Btn>}
+      </section>
+
+      <section className="mt-6 flex flex-wrap items-center gap-2">
+        <h2 className="serif text-lg font-bold text-maroon mr-auto">भक्त यादी · Devotee directory <span className="text-sm font-normal text-[#6b5448]">({shown.length})</span></h2>
+        <select value={filter} onChange={e=>setFilter(e.target.value)} className={inp+' !w-auto'} aria-label="Filter">
+          <option value="all">All devotees</option><option value="full">Fully completed (12/12)</option><option value="part">Partially completed</option><option value="none">Not started (0/12)</option></select>
+        <select value={sort} onChange={e=>setSort(e.target.value)} className={inp+' !w-auto'} aria-label="Sort">
+          <option value="sr">Sort: Serial number</option><option value="name">Sort: Alphabetical</option><option value="date">Sort: Registration date</option><option value="pend">Sort: Most pending months</option></select>
+        <Btn kind="main" onClick={()=>setModal({t:'form'})}><Ic n="plus" s={16}/>Add devotee</Btn>
+      </section>
+
+      <div className="mt-3 border-temple bg-white rounded-lg overflow-x-auto">
+        <table className="w-full text-sm min-w-[640px]">
+          <thead className="bg-parch text-maroon text-left"><tr>{['Sr No','Devotee Name','Gotra','Mobile','Completed Months','Pending Months','Action'].map(h=><th key={h} className="px-3 py-2.5 font-semibold">{h}</th>)}</tr></thead>
+          <tbody>
+            {shown.map(d=>{const s=stat(d);return <tr key={d.id} className="border-t border-gold/30 hover:bg-cream cursor-pointer" onClick={()=>setModal({t:'profile',id:d.id})}>
+              <td className="px-3 py-2.5">{d.sr}</td>
+              <td className="px-3 py-2.5 font-medium text-maroon">{d.name}{s.pend>=WARN&&<span title="Many pending months" className="inline-block ml-1.5 align-middle text-amber-600"><Ic n="alert" s={15}/></span>}</td>
+              <td className="px-3 py-2.5">{d.gotra||'—'}</td><td className="px-3 py-2.5">{d.mobile||'—'}</td>
+              <td className="px-3 py-2.5 text-green-700 font-semibold">{s.done}/12</td>
+              <td className="px-3 py-2.5">{s.pend}</td>
+              <td className="px-3 py-2.5" onClick={e=>e.stopPropagation()}><div className="flex gap-1">
+                <button className="p-1.5 rounded hover:bg-parch text-maroon" aria-label="Edit" onClick={()=>setModal({t:'form',d})}><Ic n="edit" s={16}/></button>
+                <button className="p-1.5 rounded hover:bg-red-50 text-red-700" aria-label="Delete" onClick={()=>del(d)}><Ic n="trash" s={16}/></button></div></td>
+            </tr>})}
+            {!shown.length&&<tr><td colSpan="7" className="px-3 py-8 text-center text-[#6b5448]">{list.length?'No devotees match this search or filter.':'No devotees yet. Use "Add devotee" to register the first one.'}</td></tr>}
+          </tbody>
+        </table>
+      </div>
+      <p className="text-xs text-[#6b5448] mt-4">Privacy note: data is stored only in this browser (LocalStorage) and the PIN is a basic screen lock. It does not stop someone with access to this browser or its developer tools — keep regular JSON backups.</p>
+    </main>
+
+    {modal&&modal.t==='form'&&<DevoteeForm d={modal.d} nextSr={nextSr} onSave={d=>{upsert(d);setModal(null)}} onClose={()=>setModal(null)}/>}
+    {prof&&<Profile d={prof} onChange={upsert} onEdit={()=>setModal({t:'form',d:prof})} onClose={()=>setModal(null)}/>}
+  </div>;
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
